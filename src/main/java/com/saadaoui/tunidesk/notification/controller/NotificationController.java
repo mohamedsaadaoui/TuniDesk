@@ -3,24 +3,27 @@ package com.saadaoui.tunidesk.notification.controller;
 import com.saadaoui.tunidesk.notification.dto.NotificationRequest;
 import com.saadaoui.tunidesk.notification.dto.NotificationResponse;
 import com.saadaoui.tunidesk.notification.service.NotificationService;
+import com.saadaoui.tunidesk.web.Pageables;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
 public class NotificationController {
+
+    private static final Set<String> SORTABLE_FIELDS = Set.of(
+            "createdAt", "title", "type", "isRead");
 
     private final NotificationService notificationService;
 
@@ -79,10 +82,7 @@ public class NotificationController {
 
     private Pageable createPageable(int page, int size, String sortBy, String direction) {
 
-        Sort.Direction sortDirection =
-                "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC;
-
-        return PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+        return Pageables.create(page, size, sortBy, direction, SORTABLE_FIELDS);
     }
 
 }

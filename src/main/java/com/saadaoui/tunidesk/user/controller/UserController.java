@@ -7,12 +7,11 @@ import com.saadaoui.tunidesk.user.dto.ProfileUpdateRequest;
 import com.saadaoui.tunidesk.user.dto.UpdateUserRequest;
 import com.saadaoui.tunidesk.user.dto.UserOptionResponse;
 import com.saadaoui.tunidesk.user.dto.UserResponse;
+import com.saadaoui.tunidesk.web.Pageables;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,12 +19,16 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
+
+    private static final Set<String> SORTABLE_FIELDS = Set.of(
+            "createdAt", "updatedAt", "firstName", "lastName", "email", "enabled");
 
     private final UserService userService;
 
@@ -106,10 +109,7 @@ public class UserController {
 
     private Pageable createPageable(int page, int size, String sortBy, String direction) {
 
-        Sort.Direction sortDirection =
-                "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC;
-
-        return PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+        return Pageables.create(page, size, sortBy, direction, SORTABLE_FIELDS);
     }
 
 }
