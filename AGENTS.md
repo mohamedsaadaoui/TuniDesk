@@ -14,7 +14,7 @@ Rules:
 ## Build & verify
 
 - Backend is Spring Boot 3.5 / Java 21 + Maven (wrapper). On Windows run `.\mvnw.cmd`, never `./mvnw`. CI runs `./mvnw -B verify`.
-- Full verification: `.\mvnw.cmd verify` — runs all 60 tests AND the JaCoCo gate (>=50% instruction coverage). Tests alone: `.\mvnw.cmd test`.
+- Full verification: `.\mvnw.cmd verify` — runs all 61 tests AND the JaCoCo gate (>=50% instruction coverage). Tests alone: `.\mvnw.cmd test`.
 - Single test (note: no `test` goal is required before it on this wrapper): `.\mvnw.cmd -Dtest=TicketServiceImplTest test` or `-Dtest=TicketServiceImplTest#method`.
 - If `mvnw test` throws "Unresolved compilation problems: ... builder()/getId() undefined" at runtime, it's a stale incremental `target/` — run `.\mvnw.cmd clean test` before suspecting real code issues.
 - Frontend (React 19 + Vite) in `frontend/` has NO test or lint script. The only checks are `npm run build` (tsc -b + vite build) and actual browser use. Dev server proxies `/api` and `/ws` to backend :8080.
@@ -31,4 +31,5 @@ Rules:
 - Domain entities are split: shared/tenant data (Ticket, TicketCategory, SlaPolicy, TicketComment, TicketHistory, TicketAttachment, Notification) live in `entity/` at the root, NOT inside `ticket/` or `sla/`. Security entities (User, Role, PasswordResetToken) live in `auth/entity/`. Grep for a class before assuming its package from the folder it's used in.
 - Contained domain seams: `ticket/`, `sla/`, `auth/`, `notification/`, `audit/`, `dashboard/` each keep their own dto/entity(only auth)/mapper/service/controller. Shared entities and config live at root; `web/Pageables` centralizes validated pagination/sorting (size capped at 100, sort field/direction allow-listed).
 - Dashboard summaries are scope-aware: agents/admins get global aggregates, regular users only aggregates for tickets they created. Keep new dashboard queries in `TicketRepository` in both flavors when adding metrics.
+- Internal comments are confidential: `getDetail` filters `INTERNAL_COMMENT` history entries for non-agents (and legacy `COMMENTED` entries whose details start with `Internal comment:`). Never expose internal-note content to ticket creators.
 - Frontend talks to the backend only through `/api` (REST) and `/ws` (STOMP over SockJS); JWT lives in localStorage with a 24h expiration (86400000ms). No refresh-token flow yet: expiry = re-login.

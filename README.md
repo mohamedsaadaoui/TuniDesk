@@ -32,7 +32,7 @@ TuniDesk is a full-stack helpdesk platform: a Spring Boot REST API plus a React 
 - **CSV export** — download the filtered ticket list as CSV (respects the caller's visibility scope)
 - **Assignment** — assign a ticket to an agent, or take ownership
 - **Status workflow** — guarded transitions (open → in progress → resolved → closed)
-- **Comments & History** — ticket comments plus a full change history per ticket
+- **Comments & History** — ticket comments (internal notes are visible to agents only) plus a full change history per ticket
 - **SLA** — per-priority resolution deadlines, approaching/breach detection by scheduled task (`0 */5 * * * *`), notifications to assignee and creator
 - **Dashboard** — summary endpoint with counts by status/priority/category, SLA breaches, average resolution time, and recent tickets; scoped to the caller (agents/admins see everything, users only their own tickets)
 - **Notifications** — in-app notifications with unread counts, persisted and pushed in real time via WebSocket
@@ -122,7 +122,7 @@ Connect to `/ws` (SockJS/STOMP). Notifications are delivered to `/user/{userId}/
 
 ## Testing
 
-The backend ships with 60 unit + integration tests (JUnit 5, Mockito, H2 for integration):
+The backend ships with 61 unit + integration tests (JUnit 5, Mockito, H2 for integration):
 
 - **Unit tests** — services (tickets, SLA, users) with mocked repositories
 - **Integration tests** — full API flows (auth, profiles, tickets) against an embedded H2 database
