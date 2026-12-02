@@ -28,13 +28,13 @@ TuniDesk is a full-stack helpdesk platform: a Spring Boot REST API plus a React 
 
 - **Authentication & Authorization** — register, login, JWT tokens; roles `ADMIN`, `AGENT`, `USER`
 - **Password recovery** — forgot password emails a single-use, hashed token (valid 60 min) to reset the password
-- **Tickets** — create, update, detail, list with filters (search, status, priority, category, assignee, SLA) and pagination/sorting
+- **Tickets** — create, update, detail, list with filters (search, status, priority, category, assignee, unassigned, SLA) and validated pagination/sorting
 - **CSV export** — download the filtered ticket list as CSV (respects the caller's visibility scope)
 - **Assignment** — assign a ticket to an agent, or take ownership
 - **Status workflow** — guarded transitions (open → in progress → resolved → closed)
 - **Comments & History** — ticket comments plus a full change history per ticket
 - **SLA** — per-priority resolution deadlines, approaching/breach detection by scheduled task (`0 */5 * * * *`), notifications to assignee and creator
-- **Dashboard** — summary endpoint with counts by status/priority/category, SLA breaches, average resolution time, and recent tickets
+- **Dashboard** — summary endpoint with counts by status/priority/category, SLA breaches, average resolution time, and recent tickets; scoped to the caller (agents/admins see everything, users only their own tickets)
 - **Notifications** — in-app notifications with unread counts, persisted and pushed in real time via WebSocket
 - **Categories, SLA policies & Users** — full CRUD for admins
 - **Audit log** — records create/update/delete/login/register actions
@@ -114,13 +114,15 @@ On first startup, `DataInitializer` seeds roles, demo users, categories and SLA 
 | GET    | `/api/users/**`                   | User management (ADMIN)                      |
 | GET    | `/api/audit-logs/**`              | Audit logs (ADMIN)                           |
 
+List endpoints (`/api/tickets`, `/api/users`, `/api/notifications`, `/api/audit-logs`) accept `page`, `size`, `sortBy` and `direction`. `size` is capped at **100**, and `sortBy`/`direction` are validated against each resource's allow-list so invalid values return `400` instead of a server error.
+
 ## WebSocket
 
 Connect to `/ws` (SockJS/STOMP). Notifications are delivered to `/user/{userId}/queue/notifications`.
 
 ## Testing
 
-The backend ships with 51 unit + integration tests (JUnit 5, Mockito, H2 for integration):
+The backend ships with 60 unit + integration tests (JUnit 5, Mockito, H2 for integration):
 
 - **Unit tests** — services (tickets, SLA, users) with mocked repositories
 - **Integration tests** — full API flows (auth, profiles, tickets) against an embedded H2 database
@@ -147,7 +149,8 @@ com.saadaoui.tunidesk
 ├── notification  # notifications + realtime push
 ├── sla           # SLA policies, scheduler, utilities
 ├── ticket        # ticket module (controller/service/mapper)
-└── user          # user management
+├── user          # user management
+└── web           # shared web helpers (validated pagination)
 ```
 
 ## Docker
