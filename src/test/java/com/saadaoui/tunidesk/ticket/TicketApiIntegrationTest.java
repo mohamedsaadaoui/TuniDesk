@@ -14,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -171,6 +173,38 @@ class TicketApiIntegrationTest {
             }
         }
         assertThat(containsUnassignedTicket).isTrue();
+    }
+
+    @Test
+    void internalComment_isHiddenFromCreatorHistory() throws Exception {
+
+        String userToken = login("user@tunidesk.com", "User@123");
+        String agentToken = login("agent@tunidesk.com", "Agent@123");
+
+        String ticketId = createTicket(userToken, "Internal note visibility", "MEDIUM");
+
+        mockMvc.perform(post("/api/tickets/{id}/comments", ticketId)
+                        .header("Authorization", "Bearer " + agentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"public-update\",\"isInternal\":false}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/tickets/{id}/comments", ticketId)
+                        .header("Authorization", "Bearer " + agentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"internal-root-cause\",\"isInternal\":true}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/tickets/{id}", ticketId)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("public-update")))
+                .andExpect(content().string(not(containsString("internal-root-cause"))));
+
+        mockMvc.perform(get("/api/tickets/{id}", ticketId)
+                        .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("internal-root-cause")));
     }
 
     @Test

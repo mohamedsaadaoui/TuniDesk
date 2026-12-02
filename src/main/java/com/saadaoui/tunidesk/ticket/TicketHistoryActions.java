@@ -12,6 +12,8 @@ public final class TicketHistoryActions {
 
     public static final String COMMENTED = "COMMENTED";
 
+    public static final String INTERNAL_COMMENT = "INTERNAL_COMMENT";
+
     public static final String UPDATED = "UPDATED";
 
     public static final String REOPENED = "REOPENED";

@@ -189,6 +189,7 @@ public class TicketServiceImpl implements TicketService {
         List<TicketHistoryResponse> history = historyRepository
                 .findByTicketOrderByCreatedAtAsc(ticket)
                 .stream()
+                .filter(entry -> agent || !isInternalCommentHistory(entry))
                 .map(ticketMapper::toHistoryResponse)
                 .toList();
 
@@ -425,7 +426,9 @@ public class TicketServiceImpl implements TicketService {
 
         TicketComment saved = commentRepository.save(comment);
 
-        recordHistory(ticket, TicketHistoryActions.COMMENTED, null, null,
+        recordHistory(ticket,
+                internal ? TicketHistoryActions.INTERNAL_COMMENT : TicketHistoryActions.COMMENTED,
+                null, null,
                 (internal ? "Internal comment: " : "Comment: ") + saved.getContent());
 
         List<User> recipients = new ArrayList<>();
@@ -565,6 +568,17 @@ public class TicketServiceImpl implements TicketService {
         }
 
         return "system";
+    }
+
+    private boolean isInternalCommentHistory(TicketHistory history) {
+
+        if (TicketHistoryActions.INTERNAL_COMMENT.equals(history.getAction())) {
+            return true;
+        }
+
+        return TicketHistoryActions.COMMENTED.equals(history.getAction())
+                && history.getDetails() != null
+                && history.getDetails().startsWith("Internal comment:");
     }
 
     private void requireAccess(Ticket ticket, User actor) {
