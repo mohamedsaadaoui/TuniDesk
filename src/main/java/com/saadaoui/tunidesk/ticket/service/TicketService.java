@@ -18,12 +18,12 @@ public interface TicketService {
     TicketDetailResponse getDetail(UUID id, String actorEmail);
 
     Page<TicketResponse> getAll(String search, TicketStatus status, TicketPriority priority,
-                                UUID categoryId, UUID assignedToId, Boolean slaBreached,
-                                String actorEmail, Pageable pageable);
+                                UUID categoryId, UUID assignedToId, Boolean unassigned,
+                                Boolean slaBreached, String actorEmail, Pageable pageable);
 
     List<TicketResponse> getForExport(String search, TicketStatus status, TicketPriority priority,
-                                      UUID categoryId, UUID assignedToId, Boolean slaBreached,
-                                      String actorEmail);
+                                      UUID categoryId, UUID assignedToId, Boolean unassigned,
+                                      Boolean slaBreached, String actorEmail);
 
     TicketResponse assign(UUID id, AssignRequest request, String actorEmail);
 

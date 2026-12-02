@@ -51,6 +51,7 @@ export interface TicketQuery {
   priority?: TicketPriority;
   categoryId?: string;
   assignedToId?: string;
+  unassigned?: boolean;
   slaBreached?: boolean;
   page?: number;
   size?: number;

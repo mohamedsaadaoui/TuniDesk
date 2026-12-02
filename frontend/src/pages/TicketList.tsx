@@ -50,7 +50,8 @@ export function TicketList() {
     status: status || undefined,
     priority: priority || undefined,
     categoryId: categoryId || undefined,
-    assignedToId: assignedToId || undefined,
+    assignedToId: assignedToId && assignedToId !== "__unassigned__" ? assignedToId : undefined,
+    unassigned: assignedToId === "__unassigned__" ? true : undefined,
     slaBreached: slaBreached === "" ? undefined : slaBreached === "true",
   });
 
@@ -163,6 +164,7 @@ export function TicketList() {
             }}
           >
             <option value="">Any assignee</option>
+            <option value="__unassigned__">Unassigned</option>
             <option value={user?.id ?? ""}>Assigned to me</option>
             {agents
               .filter((a) => a.id !== user?.id)

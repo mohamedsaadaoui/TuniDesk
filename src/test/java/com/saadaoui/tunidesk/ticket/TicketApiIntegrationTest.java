@@ -139,6 +139,63 @@ class TicketApiIntegrationTest {
     }
 
     @Test
+    void unassignedFilter_returnsOnlyTicketsWithoutAssignee() throws Exception {
+
+        String userToken = login("user@tunidesk.com", "User@123");
+        String agentToken = login("agent@tunidesk.com", "Agent@123");
+
+        String unassignedId = createTicket(userToken, "Still unassigned", "LOW");
+        String assignedId = createTicket(userToken, "Will be taken", "LOW");
+
+        mockMvc.perform(post("/api/tickets/{id}/take", assignedId)
+                        .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isOk());
+
+        MvcResult result = mockMvc.perform(get("/api/tickets")
+                        .param("unassigned", "true")
+                        .param("size", "100")
+                        .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode content = objectMapper.readTree(result.getResponse().getContentAsString())
+                .get("content");
+
+        assertThat(content.size()).isGreaterThan(0);
+
+        boolean containsUnassignedTicket = false;
+        for (JsonNode ticket : content) {
+            assertThat(ticket.path("assignedToId").isNull()).isTrue();
+            if (ticket.get("id").asText().equals(unassignedId)) {
+                containsUnassignedTicket = true;
+            }
+        }
+        assertThat(containsUnassignedTicket).isTrue();
+    }
+
+    @Test
+    void listCapsPageSizeAndRejectsUnsafeSortParameters() throws Exception {
+
+        String userToken = login("user@tunidesk.com", "User@123");
+
+        mockMvc.perform(get("/api/tickets")
+                        .param("size", "1000")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100));
+
+        mockMvc.perform(get("/api/tickets")
+                        .param("sortBy", "password")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/tickets")
+                        .param("page", "-1")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void dashboardSummary_isAccessibleByAgent() throws Exception {
 
         String agentToken = login("agent@tunidesk.com", "Agent@123");

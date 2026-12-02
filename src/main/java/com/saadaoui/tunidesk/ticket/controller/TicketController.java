@@ -5,12 +5,11 @@ import com.saadaoui.tunidesk.entity.TicketStatus;
 import com.saadaoui.tunidesk.ticket.TicketCsvExporter;
 import com.saadaoui.tunidesk.ticket.dto.*;
 import com.saadaoui.tunidesk.ticket.service.TicketService;
+import com.saadaoui.tunidesk.web.Pageables;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,12 +19,16 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/tickets")
 @RequiredArgsConstructor
 public class TicketController {
+
+    private static final Set<String> SORTABLE_FIELDS = Set.of(
+            "createdAt", "updatedAt", "ticketNumber", "title", "priority", "status", "slaDueAt");
 
     private final TicketService ticketService;
 
@@ -63,6 +66,7 @@ public class TicketController {
             @RequestParam(required = false) TicketPriority priority,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID assignedToId,
+            @RequestParam(required = false) Boolean unassigned,
             @RequestParam(required = false) Boolean slaBreached,
             @AuthenticationPrincipal UserDetails currentUser,
             @RequestParam(defaultValue = "0") int page,
@@ -71,7 +75,8 @@ public class TicketController {
             @RequestParam(defaultValue = "desc") String direction) {
 
         return ticketService.getAll(search, status, priority, categoryId, assignedToId,
-                slaBreached, currentUser.getUsername(), createPageable(page, size, sortBy, direction));
+                unassigned, slaBreached, currentUser.getUsername(),
+                createPageable(page, size, sortBy, direction));
     }
 
     @GetMapping("/export")
@@ -81,11 +86,12 @@ public class TicketController {
             @RequestParam(required = false) TicketPriority priority,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID assignedToId,
+            @RequestParam(required = false) Boolean unassigned,
             @RequestParam(required = false) Boolean slaBreached,
             @AuthenticationPrincipal UserDetails currentUser) {
 
         String csv = TicketCsvExporter.export(ticketService.getForExport(search, status, priority,
-                categoryId, assignedToId, slaBreached, currentUser.getUsername()));
+                categoryId, assignedToId, unassigned, slaBreached, currentUser.getUsername()));
 
         String fileName = "tickets-" + LocalDateTime.now()
                 .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".csv";
@@ -144,10 +150,7 @@ public class TicketController {
 
     private Pageable createPageable(int page, int size, String sortBy, String direction) {
 
-        Sort.Direction sortDirection =
-                "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC;
-
-        return PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+        return Pageables.create(page, size, sortBy, direction, SORTABLE_FIELDS);
     }
 
 }

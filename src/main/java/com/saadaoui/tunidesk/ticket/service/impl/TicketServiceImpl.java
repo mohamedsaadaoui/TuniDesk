@@ -209,13 +209,13 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional(readOnly = true)
     public Page<TicketResponse> getAll(String search, TicketStatus status, TicketPriority priority,
-                                       UUID categoryId, UUID assignedToId, Boolean slaBreached,
-                                       String actorEmail, Pageable pageable) {
+                                       UUID categoryId, UUID assignedToId, Boolean unassigned,
+                                       Boolean slaBreached, String actorEmail, Pageable pageable) {
 
         User actor = findUser(actorEmail);
 
         Specification<Ticket> spec = buildSpecification(search, status, priority,
-                categoryId, assignedToId, slaBreached, actor);
+                categoryId, assignedToId, unassigned, slaBreached, actor);
 
         return ticketRepository.findAll(spec, pageable)
                 .map(ticketMapper::toResponse);
@@ -224,13 +224,13 @@ public class TicketServiceImpl implements TicketService {
     @Override
     @Transactional(readOnly = true)
     public List<TicketResponse> getForExport(String search, TicketStatus status, TicketPriority priority,
-                                             UUID categoryId, UUID assignedToId, Boolean slaBreached,
-                                             String actorEmail) {
+                                             UUID categoryId, UUID assignedToId, Boolean unassigned,
+                                             Boolean slaBreached, String actorEmail) {
 
         User actor = findUser(actorEmail);
 
         Specification<Ticket> spec = buildSpecification(search, status, priority,
-                categoryId, assignedToId, slaBreached, actor);
+                categoryId, assignedToId, unassigned, slaBreached, actor);
 
         return ticketRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream()
@@ -636,8 +636,8 @@ public class TicketServiceImpl implements TicketService {
 
     private Specification<Ticket> buildSpecification(String search, TicketStatus status,
                                                      TicketPriority priority, UUID categoryId,
-                                                     UUID assignedToId, Boolean slaBreached,
-                                                     User actor) {
+                                                     UUID assignedToId, Boolean unassigned,
+                                                     Boolean slaBreached, User actor) {
 
         return (root, query, cb) -> {
 
@@ -666,6 +666,12 @@ public class TicketServiceImpl implements TicketService {
 
             if (assignedToId != null) {
                 predicates.add(cb.equal(root.get("assignedTo").get("id"), assignedToId));
+            }
+
+            if (Boolean.TRUE.equals(unassigned)) {
+                predicates.add(cb.isNull(root.get("assignedTo")));
+            } else if (Boolean.FALSE.equals(unassigned)) {
+                predicates.add(cb.isNotNull(root.get("assignedTo")));
             }
 
             if (Boolean.TRUE.equals(slaBreached)) {
